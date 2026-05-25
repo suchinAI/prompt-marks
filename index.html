@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>提示詞結構化符號指南 - 單機免安裝版</title>
+    <!-- 引入 Tailwind CSS 亮色版優化樣式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 與 ReactDOM 執行環境 -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- 引入 Babel 用於在瀏覽器中即時解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- React 掛載點 -->
+    <div id="root"></div>
+
+    <!-- React 應用程式本體 (使用 Babel 即時編譯) -->
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- 內嵌 SVG 圖標元件 (免除外部套件依賴) ---
+        const Sparkles = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/><path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5Z"/><path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/></svg>
+        );
+        const Search = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        );
+        const Copy = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        );
+        const Check = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        );
+        const RefreshCw = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        );
+        const BookOpen = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        );
+        const Terminal = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+        );
+        const HelpCircle = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        );
+        const Lightbulb = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .6 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        );
+        const Layers = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/></svg>
+        );
+        const ChevronRight = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        );
+        const FileCode = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
+        );
+
+        // --- 10 個符號的詳細資料 ---
+        const SYMBOLS_DATA = [
+          {
+            id: 1,
+            char: '- 或 *',
+            name: '項目符號與破折號',
+            category: 'prompt',
+            shortDesc: '用於將複雜資訊拆解成結構化列表，防止模型遺漏細節。',
+            longDesc: '相較於閱讀缺乏標點區隔的冗長文字，大型語言模型（LLM）處理結構化列表的效率更高。將複雜的指示、背景或多個子任務拆解為易於辨識的清單區塊，能有效引導模型按部就班地處理資訊。',
+            example: `Analyze the following customer feedback and identify the top three issues:
+- Long waiting times
+- Unresponsive customer service
+- Difficult checkout process`,
+            badges: ['結構化', '條列說明', '防止遺漏'],
+            color: 'emerald'
+          },
+          {
+            id: 2,
+            char: '**文字**',
+            name: '星號與粗體語法',
+            category: 'prompt',
+            shortDesc: '強調重點與高優先順序，賦予該內容更高的注意力權重。',
+            longDesc: '在提示詞中，粗體標示是極為強烈的注意力訊號。模型在進行注意力機制（Attention Mechanism）運算時，會給予粗體包裹的詞彙與限制條件更高的權重，從而嚴格遵守該項指示。',
+            example: `Write a short summary of the project proposal. It is **extremely important** to keep the response under 100 words.`,
+            badges: ['語意強調', '提升權重', '限制條件'],
+            color: 'amber'
+          },
+          {
+            id: 3,
+            char: '<tags>...</tags>',
+            name: '角括號與 XML 標籤',
+            category: 'prompt',
+            shortDesc: '扮演分類容器，明確區隔指令、背景、樣本與參考資料。',
+            longDesc: '作為分類容器（Containers），XML 標籤能協助模型建立邏輯邊界。這在多模態或複雜提示詞中特別實用，能將「執行指令」與「被處理的資料/文本」徹底隔離，完美避免模型因語意混淆而產生指令篡改（Prompt Injection）或理解錯誤。',
+            example: `<instruction>
+Translate the text inside the sample tag into traditional Chinese.
+</instruction>
+
+<sample>
+Welcome to the AI training workshop.
+</sample>`,
+            badges: ['區隔容器', '邊界防禦', '邏輯分流'],
+            color: 'violet'
+          },
+          {
+            id: 4,
+            char: '```',
+            name: '三反引號',
+            category: 'prompt',
+            shortDesc: '標示程式碼或完整保留格式的特定文字區塊，防止模型改寫。',
+            longDesc: '三反引號（Triple Backticks）主要用於封裝多行程式碼，或是需要被原封不動讀取、分析的文本（例如合約、詩歌、範例數據）。它明確告訴模型該區塊內部的換行、空白及特殊字元皆是結構的一部分，必須被精準對待。',
+            example: `Review the following Python code and check for any syntax errors:
+\`\`\`python
+def greet(name):
+    print("Hello, " + name)
+\`\`\` `,
+            badges: ['程式區塊', '格式保護', '範例封裝'],
+            color: 'blue'
+          },
+          {
+            id: 5,
+            char: '[ ]',
+            name: '方括號',
+            category: 'hybrid',
+            shortDesc: '在提示詞中作為變數佔位符；在程式中定義陣列或進行索引存取。',
+            longDesc: '具有雙重用途：\n1. 提示詞變數佔位符：表示該處為需要動態填入自訂資料的欄位。\n2. 程式語法：定義「陣列 (Array)」結構或透過索引值（Index，從 0 開始）來存取特定項目。',
+            example: `// 提示詞佔位符範例：
+Act as an experienced English teacher. Please design a vocabulary quiz with 5 multiple-choice questions for [target grade], focusing on the theme of [topic].
+
+// 程式碼陣列範例：
+let fruits = ["apple", "banana", "orange"];
+let firstFruit = fruits[0]; // 取得第一個元素 "apple"`,
+            badges: ['變數佔位', '陣列宣告', '索引讀取'],
+            color: 'indigo'
+          },
+          {
+            id: 6,
+            char: '{ }',
+            name: '大括號',
+            category: 'coding',
+            shortDesc: '定義程式碼的執行區塊，將多行程式組合成獨立執行單元。',
+            longDesc: '大括號（Curly Braces）在 JavaScript、Java、C++ 等主流程式語言中，用來建立「區塊 (Block)」。區塊內部的變數通常具有區域作用域，用以明確界定函式本體、條件判斷式（if/else）或迴圈語句（for/while）的執行範圍。',
+            example: `function greet() {
+    console.log("Hello World");
+}`,
+            badges: ['作用域', '邏輯區塊', '函式主體'],
+            color: 'purple'
+          },
+          {
+            id: 7,
+            char: '( )',
+            name: '小括號',
+            category: 'coding',
+            shortDesc: '主要用於函式的參數傳遞，以及控制數學/邏輯運算的優先順序。',
+            longDesc: '有兩個關鍵功能：\n1. 參數傳遞：在呼叫或定義函式時，負責包裹傳入的引數或參數。\n2. 優先權控制：在進行算術或邏輯表達式計算時，能打破預設優先權（例如先乘除後加減），強制優先執行括號內的運算。',
+            example: `// 優先順序控制：
+let result = (2 + 3) * 4; // 先算 2+3=5，再乘以 4 得到 20
+
+// 函式參數傳遞：
+calculateTotal(price, tax);`,
+            badges: ['運算優先', '參數接收', '函式呼叫'],
+            color: 'pink'
+          },
+          {
+            id: 8,
+            char: '" " 或 \' \'',
+            name: '雙引號與單引號',
+            category: 'coding',
+            shortDesc: '定義字串，告知編譯器或直譯器內部內容為純文字資料。',
+            longDesc: '引號包裹的內容會被解譯為「字串 (String)」資料型態。這能明確指示編譯器/直譯器此處為字面值（Literal Text），而非系統程式指令、變數或保留字。在大多數現代腳本語言中，單引號與雙引號功能基本等同，但必須成對使用。',
+            example: `let userName = "Timothy";
+let status = 'Active';`,
+            badges: ['字串型態', '文字宣告', '引號配對'],
+            color: 'cyan'
+          },
+          {
+            id: 9,
+            char: '=',
+            name: '等號',
+            category: 'coding',
+            shortDesc: '程式中的賦值運算子，將右側數值或運算結果存入左側變數。',
+            longDesc: '在程式設計中，單一等號 `=` 代表「賦值 (Assignment)」，與數學上的「相等」意義完全不同。它是將等號右側運算出的結果，儲存到左側指定的記憶體空間（變數）中。若要表示數學上的相等，程式通常會使用雙等號 `==` 或三等號 `===`。',
+            example: `let score = 100;
+let nextLevel = currentScore + 50;`,
+            badges: ['賦值運算', '變數寫入', '資料儲存'],
+            color: 'rose'
+          },
+          {
+            id: 10,
+            char: ';',
+            name: '分號',
+            category: 'coding',
+            shortDesc: '標示程式單一敘述或指令的結束，如同段落中的句點。',
+            longDesc: '分號（Semicolon）代表「單條陳述句的終結」。它告訴直譯器或編譯器，目前這個指令已經解析完畢，可以開始處理下一條。在一些程式語言（如 C++、Java）中分號是強制的；而在 JavaScript 中雖然有自動插入分號機制（ASI），但顯式編寫分號能有效預防邊界歧義。',
+            example: `let x = 5;
+let y = 10;`,
+            badges: ['敘述結束', '語句切分', '消除歧義'],
+            color: 'teal'
+          }
+        ];
+
+        // 沙盒測試範本
+        const SANDBOX_TEMPLATES = [
+          {
+            name: '結構化翻譯提示詞',
+            text: `<instruction>
+請將下方範本標籤中的英文句子，翻譯成流利的繁體中文。
+注意：翻譯時請**特別注意**商務禮儀語氣。
+</instruction>
+
+<sample>
+Welcome to the AI training workshop. Please check [schedule] for times.
+</sample>`
+          },
+          {
+            name: 'JavaScript 陣列處理程式',
+            text: `// 宣告使用者清單並讀取首位
+let users = ["Timothy", "Sophia", "Marcus"];
+let firstUser = users[0];
+
+function checkStatus(user) {
+    let message = "正在檢索 " + user + " 的紀錄...";
+    console.log(message);
+}`
+          },
+          {
+            name: '自訂教學問答模板',
+            text: `Act as an experienced [subject] teacher. 
+Please design a quiz with 3 questions for [target_grade]:
+- Focus **strictly** on key concepts.
+- Provide step-by-step explanations.`
+          }
+        ];
+
+        // 主畫面元件
+        function App() {
+          const [selectedCategory, setSelectedCategory] = useState('all');
+          const [searchQuery, setSearchQuery] = useState('');
+          const [selectedSymbol, setSelectedSymbol] = useState(SYMBOLS_DATA[0]);
+          const [copiedId, setCopiedId] = useState(null);
+          const [sandboxText, setSandboxText] = useState(SANDBOX_TEMPLATES[0].text);
+          const [activeTab, setActiveTab] = useState('infographic');
+
+          // 複製文字功能 (相容 iframe 剪貼簿)
+          const handleCopy = (text, id) => {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+              document.execCommand('copy');
+              setCopiedId(id);
+              setTimeout(() => setCopiedId(null), 2000);
+            } catch (err) {
+              console.error('無法複製文字', err);
+            }
+            document.body.removeChild(textArea);
+          };
+
+          // 搜尋與篩選邏輯
+          const filteredSymbols = useMemo(() => {
+            return SYMBOLS_DATA.filter(sym => {
+              const matchesCategory = 
+                selectedCategory === 'all' || 
+                sym.category === selectedCategory || 
+                (selectedCategory === 'prompt' && sym.category === 'hybrid') ||
+                (selectedCategory === 'coding' && sym.category === 'hybrid');
+              
+              const cleanQuery = searchQuery.trim().toLowerCase();
+              const matchesSearch = 
+                sym.name.toLowerCase().includes(cleanQuery) || 
+                sym.char.toLowerCase().includes(cleanQuery) || 
+                sym.shortDesc.toLowerCase().includes(cleanQuery) ||
+                sym.badges.some(b => b.toLowerCase().includes(cleanQuery));
+
+              return matchesCategory && matchesSearch;
+            });
+          }, [selectedCategory, searchQuery]);
+
+          // 即時語法標記引擎
+          const parsedSandboxTokens = useMemo(() => {
+            if (!sandboxText) return [];
+            let tokens = [{ type: 'text', text: sandboxText }];
+
+            // 1. 三反引號區塊
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const parts = token.text.split(/(```[\s\S]*?```)/g);
+              return parts.map(part => {
+                if (part.startsWith('```') && part.endsWith('```')) {
+                  return { type: 'codeblock', text: part, label: '三反引號程式區塊 (```)' };
+                }
+                return { type: 'text', text: part };
+              });
+            });
+
+            // 2. XML 標籤
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const parts = token.text.split(/(<[^>]+>)/g);
+              return parts.map(part => {
+                if (part.startsWith('<') && part.endsWith('>')) {
+                  return { type: 'xml', text: part, label: 'XML 容器標籤 (< >)' };
+                }
+                return { type: 'text', text: part };
+              });
+            });
+
+            // 3. 引號字串
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const parts = token.text.split(/("[^"\n]*"|'[^'\n]*')/g);
+              return parts.map(part => {
+                if ((part.startsWith('"') && part.endsWith('"')) || (part.startsWith("'") && part.endsWith("'"))) {
+                  return { type: 'string', text: part, label: '字串資料 (" " / \' \')' };
+                }
+                return { type: 'text', text: part };
+              });
+            });
+
+            // 4. 變數佔位符 [ ]
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const parts = token.text.split(/(\[[A-Za-z0-9_ 繁體中文]+\])/g);
+              return parts.map(part => {
+                if (part.startsWith('[') && part.endsWith(']')) {
+                  return { type: 'placeholder', text: part, label: '變數佔位符 / 陣列索引 ([ ])' };
+                }
+                return { type: 'text', text: part };
+              });
+            });
+
+            // 5. 粗體標示 **文字**
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const parts = token.text.split(/(\*\*[^*]+\*\*)/g);
+              return parts.map(part => {
+                if (part.startsWith('**') && part.endsWith('**')) {
+                  return { type: 'bold', text: part, label: '注意力強化重音 (** **)' };
+                }
+                return { type: 'text', text: part };
+              });
+            });
+
+            // 6. 項目符號
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const lines = token.text.split(/(\n)/g);
+              return lines.map(line => {
+                if (/^[ \t]*[-*] /.test(line)) {
+                  return { type: 'bullet', text: line, label: '列表項目符號 (- 或 *)' };
+                }
+                return { type: 'text', text: line };
+              });
+            });
+
+            // 7. 特殊符號 ( { } ( ) = ; )
+            tokens = tokens.flatMap(token => {
+              if (token.type !== 'text') return [token];
+              const chars = token.text.split(/([{}()=;])/g);
+              return chars.map(char => {
+                if (char === '{' || char === '}') {
+                  return { type: 'brace', text: char, label: '程式作用域區塊 ({ })' };
+                }
+                if (char === '(' || char === ')') {
+                  return { type: 'parenthesis', text: char, label: '優先權 / 參數傳遞 (( ))' };
+                }
+                if (char === '=') {
+                  return { type: 'assignment', text: char, label: '右值賦入變數 (=)' };
+                }
+                if (char === ';') {
+                  return { type: 'semicolon', text: char, label: '語句指令結束符 (;)' };
+                }
+                return { type: 'text', text: char };
+              });
+            });
+
+            return tokens;
+          }, [sandboxText]);
+
+          // 配色映射器
+          const getColorClasses = (color) => {
+            const maps = {
+              emerald: {
+                bg: 'bg-emerald-50 hover:bg-emerald-100/80',
+                text: 'text-emerald-700',
+                border: 'border-emerald-200',
+                ring: 'ring-emerald-400/30',
+                solidBg: 'bg-emerald-600',
+                badge: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              },
+              amber: {
+                bg: 'bg-amber-50 hover:bg-amber-100/80',
+                text: 'text-amber-700',
+                border: 'border-amber-200',
+                ring: 'ring-amber-400/30',
+                solidBg: 'bg-amber-600',
+                badge: 'bg-amber-50 text-amber-800 border-amber-200'
+              },
+              violet: {
+                bg: 'bg-violet-50 hover:bg-violet-100/80',
+                text: 'text-violet-700',
+                border: 'border-violet-200',
+                ring: 'ring-violet-400/30',
+                solidBg: 'bg-violet-600',
+                badge: 'bg-violet-50 text-violet-800 border-violet-200'
+              },
+              blue: {
+                bg: 'bg-blue-50 hover:bg-blue-100/80',
+                text: 'text-blue-700',
+                border: 'border-blue-200',
+                ring: 'ring-blue-400/30',
+                solidBg: 'bg-blue-600',
+                badge: 'bg-blue-50 text-blue-800 border-blue-200'
+              },
+              indigo: {
+                bg: 'bg-indigo-50 hover:bg-indigo-100/80',
+                text: 'text-indigo-700',
+                border: 'border-indigo-200',
+                ring: 'ring-indigo-400/30',
+                solidBg: 'bg-indigo-600',
+                badge: 'bg-indigo-50 text-indigo-800 border-indigo-200'
+              },
+              purple: {
+                bg: 'bg-purple-50 hover:bg-purple-100/80',
+                text: 'text-purple-700',
+                border: 'border-purple-200',
+                ring: 'ring-purple-400/30',
+                solidBg: 'bg-purple-600',
+                badge: 'bg-purple-50 text-purple-800 border-purple-200'
+              },
+              pink: {
+                bg: 'bg-pink-50 hover:bg-pink-100/80',
+                text: 'text-pink-700',
+                border: 'border-pink-200',
+                ring: 'ring-pink-400/30',
+                solidBg: 'bg-pink-600',
+                badge: 'bg-pink-50 text-pink-800 border-pink-200'
+              },
+              cyan: {
+                bg: 'bg-cyan-50 hover:bg-cyan-100/80',
+                text: 'text-cyan-700',
+                border: 'border-cyan-200',
+                ring: 'ring-cyan-400/30',
+                solidBg: 'bg-cyan-600',
+                badge: 'bg-cyan-50 text-cyan-800 border-cyan-200'
+              },
+              rose: {
+                bg: 'bg-rose-50 hover:bg-rose-100/80',
+                text: 'text-rose-700',
+                border: 'border-rose-200',
+                ring: 'ring-rose-400/30',
+                solidBg: 'bg-rose-600',
+                badge: 'bg-rose-50 text-rose-800 border-rose-200'
+              },
+              teal: {
+                bg: 'bg-teal-50 hover:bg-teal-100/80',
+                text: 'text-teal-700',
+                border: 'border-teal-200',
+                ring: 'ring-teal-400/30',
+                solidBg: 'bg-teal-600',
+                badge: 'bg-teal-50 text-teal-800 border-teal-200'
+              }
+            };
+            return maps[color] || maps.indigo;
+          };
+
+          return (
+            <div className="min-h-screen flex flex-col">
+              
+              <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 w-full" />
+
+              <header className="border-b border-slate-200 bg-white/90 backdrop-blur sticky top-0 z-30 shadow-sm">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-xl shadow-md text-white">
+                      <Sparkles />
+                    </div>
+                    <div>
+                      <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
+                        提示詞結構化符號指南
+                        <span className="text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-0.5 rounded-full">
+                          10大關鍵標記
+                        </span>
+                      </h1>
+                      <p className="text-sm text-slate-500 mt-1">提高 LLM 理解效率與程式編譯準確度的符號解析工具</p>
+                    </div>
+                  </div>
+
+                  <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button
+                      onClick={() => setActiveTab('infographic')}
+                      className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 ${
+                        activeTab === 'infographic'
+                          ? 'bg-white text-indigo-900 shadow-sm border border-slate-200/50'
+                          : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      <BookOpen />
+                      互動圖表卡片
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('sandbox')}
+                      className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 ${
+                        activeTab === 'sandbox'
+                          ? 'bg-white text-indigo-900 shadow-sm border border-slate-200/50'
+                          : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      <Terminal />
+                      即時語義分析儀
+                    </button>
+                  </div>
+
+                </div>
+              </header>
+
+              <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                
+                {activeTab === 'infographic' ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    
+                    {/* 左側卡片網格 */}
+                    <div className="lg:col-span-7 flex flex-col gap-6">
+                      <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col sm:flex-row gap-4 items-center justify-between shadow-sm">
+                        
+                        <div className="flex flex-wrap gap-2.5 w-full sm:w-auto">
+                          {[
+                            { id: 'all', label: '全部符號' },
+                            { id: 'prompt', label: '提示詞專用' },
+                            { id: 'coding', label: '程式語法' },
+                          ].map(tab => (
+                            <button
+                              key={tab.id}
+                              onClick={() => setSelectedCategory(tab.id)}
+                              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200 ${
+                                selectedCategory === tab.id
+                                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/10'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/50 hover:text-slate-900'
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="relative w-full sm:w-72 flex items-center">
+                          <span className="absolute left-3.5 text-slate-400">
+                            <Search />
+                          </span>
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="搜尋名稱、符號或用途..."
+                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition-all"
+                          />
+                        </div>
+
+                      </div>
+
+                      {filteredSymbols.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          {filteredSymbols.map((sym) => {
+                            const activeColor = getColorClasses(sym.color);
+                            const isSelected = selectedSymbol.id === sym.id;
+                            
+                            return (
+                              <div
+                                key={sym.id}
+                                onClick={() => setSelectedSymbol(sym)}
+                                className={`group cursor-pointer rounded-2xl border p-6 transition-all duration-300 relative overflow-hidden flex flex-col justify-between min-h-[220px] ${
+                                  isSelected 
+                                    ? `bg-white ${activeColor.border} ring-2 ${activeColor.ring} shadow-md` 
+                                    : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 shadow-sm hover:shadow-md'
+                                }`}
+                              >
+                                <div className={`absolute -right-12 -top-12 w-28 h-28 rounded-full blur-2xl opacity-15 group-hover:opacity-25 transition-opacity duration-300 ${activeColor.solidBg}`} />
+
+                                <div>
+                                  <div className="flex justify-between items-start mb-4">
+                                    <span className={`text-3xl font-mono font-black tracking-tight ${activeColor.text}`}>
+                                      {sym.char}
+                                    </span>
+                                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                                      sym.category === 'prompt' 
+                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                        : sym.category === 'hybrid'
+                                        ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                                        : 'bg-purple-50 text-purple-800 border-purple-200'
+                                    }`}>
+                                      {sym.category === 'prompt' ? '提示詞專用' : sym.category === 'hybrid' ? '混合型' : '程式語法'}
+                                    </span>
+                                  </div>
+
+                                  <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-900 mb-2 transition-colors">
+                                    {sym.id}. {sym.name}
+                                  </h3>
+                                  <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed">
+                                    {sym.shortDesc}
+                                  </p>
+                                </div>
+
+                                <div className="flex justify-between items-center mt-4 pt-4 border-t border-slate-100">
+                                  <div className="flex gap-1.5">
+                                    {sym.badges.slice(0, 2).map((b, i) => (
+                                      <span key={i} className="text-xs px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+                                        {b}
+                                      </span>
+                                    ))}
+                                  </div>
+                                  <span className={`text-xs flex items-center gap-1 font-bold ${activeColor.text} group-hover:translate-x-1 transition-transform`}>
+                                    深度解析 <ChevronRight />
+                                  </span>
+                                </div>
+
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="bg-white border border-slate-200 rounded-2xl py-14 text-center text-slate-400 shadow-sm flex flex-col items-center">
+                          <HelpCircle />
+                          <p className="text-base font-semibold mt-3">沒有找到符合條件的符號</p>
+                          <button 
+                            onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }} 
+                            className="mt-3 text-sm text-indigo-600 hover:underline font-bold"
+                          >
+                            重置所有篩選條件
+                          </button>
+                        </div>
+                      )}
+
+                    </div>
+
+                    {/* 右側深度解析面板 */}
+                    <div className="lg:col-span-5">
+                      <div className="bg-white border border-slate-200 rounded-2xl p-6 lg:p-8 sticky top-24 shadow-md">
+                        
+                        <div className="flex items-center justify-between pb-5 border-b border-slate-200">
+                          <div className="flex items-center gap-4">
+                            <div className={`text-4xl font-mono font-black px-5 py-2.5 rounded-2xl border ${getColorClasses(selectedSymbol.color).bg} ${getColorClasses(selectedSymbol.color).border} ${getColorClasses(selectedSymbol.color).text}`}>
+                              {selectedSymbol.char}
+                            </div>
+                            <div>
+                              <span className="text-xs uppercase font-bold tracking-wider text-indigo-600">
+                                SYMBOL DETAIL • {selectedSymbol.id} / 10
+                              </span>
+                              <h2 className="text-xl font-bold text-slate-900 mt-1">{selectedSymbol.name}</h2>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => handleCopy(selectedSymbol.example, selectedSymbol.id)}
+                            className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl hover:border-slate-300 transition-colors text-slate-500 hover:text-indigo-600"
+                            title="複製範例"
+                          >
+                            {copiedId === selectedSymbol.id ? <Check /> : <Copy />}
+                          </button>
+                        </div>
+
+                        <div className="py-6 flex flex-col gap-5">
+                          <div>
+                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-2">
+                              <Layers />
+                              主要用途說明
+                            </h4>
+                            <p className="text-base text-slate-700 leading-loose bg-slate-50 p-4 rounded-xl border border-slate-100 whitespace-pre-line">
+                              {selectedSymbol.longDesc}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2.5 py-1">
+                            {selectedSymbol.badges.map((badge, idx) => (
+                              <span key={idx} className={`text-xs px-3 py-1 rounded-xl border font-bold ${getColorClasses(selectedSymbol.color).badge}`}>
+                                #{badge}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="mt-3">
+                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-2">
+                              <FileCode />
+                              語法結構例示
+                            </h4>
+                            <div className="relative">
+                              <pre className="text-sm font-mono p-5 bg-slate-900 rounded-2xl overflow-x-auto text-slate-100 border border-slate-800 leading-loose max-h-[250px]">
+                                <code>{selectedSymbol.example}</code>
+                              </pre>
+                              <button
+                                onClick={() => handleCopy(selectedSymbol.example, selectedSymbol.id)}
+                                className="absolute right-3.5 top-3.5 px-3 py-1.5 bg-slate-800 border border-slate-750 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center gap-1 transition-colors"
+                              >
+                                {copiedId === selectedSymbol.id ? '已複製!' : '複製'}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="bg-gradient-to-r from-indigo-50 to-slate-50 border border-indigo-100 rounded-2xl p-4.5 flex gap-3.5 items-start">
+                          <span className="text-amber-500 shrink-0 mt-0.5"><Lightbulb /></span>
+                          <div>
+                            <span className="text-sm font-extrabold text-slate-900">寫作思維：</span>
+                            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                              {selectedSymbol.category === 'prompt' 
+                                ? '建議將重要限制放置於提示詞的前端與最末端，並搭配此符號封裝，模型對其遵循率可提升高達 30%。'
+                                : '撰寫程式碼區塊時，請明確宣告語言類型（例如 ```javascript），這能大幅啟動模型專屬的代碼解析模組。'
+                              }
+                            </p>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+
+                  </div>
+                ) : (
+                  /* 模式 B：即時語義分析儀 */
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    
+                    {/* 左側編輯器 */}
+                    <div className="lg:col-span-6 flex flex-col gap-6">
+                      <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col h-full shadow-md">
+                        
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 mb-5 border-b border-slate-200 gap-3">
+                          <div>
+                            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                              <Terminal />
+                              提示詞與程式碼編輯器
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-1">您可以自由編輯下方的文本，右側將即時高亮符號用途。</p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">套用範本:</span>
+                            <select
+                              onChange={(e) => {
+                                const template = SANDBOX_TEMPLATES.find(t => t.name === e.target.value);
+                                if (template) setSandboxText(template.text);
+                              }}
+                              className="bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 px-2.5 py-1.5 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                            >
+                              {SANDBOX_TEMPLATES.map((t, idx) => (
+                                <option key={idx} value={t.name}>{t.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex-grow">
+                          <textarea
+                            value={sandboxText}
+                            onChange={(e) => setSandboxText(e.target.value)}
+                            className="w-full h-[400px] p-5 bg-slate-50 border border-slate-200 rounded-2xl font-mono text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white resize-none leading-loose"
+                            placeholder="請在此輸入任何含有 XML 標籤、**粗體**、[變數] 或程式碼（如 function() {} 或 let x = y;）的內容..."
+                          />
+                        </div>
+
+                        <div className="flex justify-between items-center mt-4 text-xs text-slate-400 font-medium">
+                          <span>共計 {sandboxText.length} 個字元</span>
+                          <button
+                            onClick={() => setSandboxText('')}
+                            className="text-indigo-600 hover:underline flex items-center gap-1 font-bold"
+                          >
+                            <RefreshCw /> 清空重新輸入
+                          </button>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    {/* 右側語義解析剖析 */}
+                    <div className="lg:col-span-6 flex flex-col gap-6">
+                      
+                      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-md">
+                        <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                          <Sparkles />
+                          模型的語意理解剖析 (即時標示)
+                        </h3>
+                        
+                        <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 min-h-[220px] max-h-[280px] overflow-y-auto leading-loose text-sm font-mono text-slate-800 whitespace-pre-wrap break-all shadow-inner">
+                          {parsedSandboxTokens.map((token, index) => {
+                            if (token.type === 'text') {
+                              return <span key={index}>{token.text}</span>;
+                            }
+
+                            let style = "px-1.5 py-0.5 rounded font-bold border mx-0.5 ";
+                            let tooltip = token.label;
+
+                            switch (token.type) {
+                              case 'codeblock':
+                                style += "bg-blue-100 text-blue-900 border-blue-200";
+                                break;
+                              case 'xml':
+                                style += "bg-violet-100 text-violet-900 border-violet-200";
+                                break;
+                              case 'string':
+                                style += "bg-cyan-100 text-cyan-900 border-cyan-200";
+                                break;
+                              case 'placeholder':
+                                style += "bg-indigo-100 text-indigo-900 border-indigo-200";
+                                break;
+                              case 'bold':
+                                style += "bg-amber-100 text-amber-900 border-amber-200 font-extrabold underline decoration-amber-500/50";
+                                break;
+                              case 'bullet':
+                                style += "bg-emerald-100 text-emerald-900 border-emerald-200";
+                                break;
+                              case 'brace':
+                                style += "bg-purple-100 text-purple-900 border-purple-200";
+                                break;
+                              case 'parenthesis':
+                                style += "bg-pink-100 text-pink-900 border-pink-200";
+                                break;
+                              case 'assignment':
+                                style += "bg-rose-100 text-rose-900 border-rose-200";
+                                break;
+                              case 'semicolon':
+                                style += "bg-teal-100 text-teal-900 border-teal-200";
+                                break;
+                              default:
+                                style += "text-slate-800";
+                            }
+
+                            return (
+                              <span 
+                                key={index} 
+                                className={`${style} inline-block cursor-help`}
+                                title={tooltip}
+                              >
+                                {token.text}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-md flex-grow">
+                        <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">
+                          符號圖例與結構解析說明
+                        </h4>
+                        
+                        <div className="grid grid-cols-2 gap-3">
+                          {[
+                            { type: 'xml', label: 'XML 標籤', desc: '區隔指令與資料邊界', dotColor: 'bg-violet-500' },
+                            { type: 'placeholder', label: '變數佔位符', desc: '等待動態代入數值', dotColor: 'bg-indigo-500' },
+                            { type: 'bold', label: '粗體強調', desc: '提升模型注意力權重', dotColor: 'bg-amber-500' },
+                            { type: 'bullet', label: '項目列表', desc: '將條款與清單條理化', dotColor: 'bg-emerald-500' },
+                            { type: 'codeblock', label: '三反引號區塊', desc: '封裝原始碼防止變形', dotColor: 'bg-blue-500' },
+                            { type: 'string', label: '程式字串', desc: '單/雙引號聲明文字資料', dotColor: 'bg-cyan-500' },
+                            { type: 'brace', label: '作用域大括號', desc: '界定程式運算執行單元', dotColor: 'bg-purple-500' },
+                            { type: 'semicolon', label: '結尾分號', desc: '標示程式單一敘述結束', dotColor: 'bg-teal-500' },
+                          ].map((legend, idx) => (
+                            <div key={idx} className="flex gap-3 p-3 bg-slate-50 rounded-xl border border-slate-150 items-center">
+                              <div className={`w-2.5 h-2.5 rounded-full ${legend.dotColor}`} />
+                              <div>
+                                <div className="text-sm font-bold text-slate-900">{legend.label}</div>
+                                <div className="text-xs text-slate-500">{legend.desc}</div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-5 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex gap-3.5 items-center text-sm text-slate-600 leading-relaxed">
+                          <span className="p-2 bg-indigo-100 rounded-xl text-indigo-700">ℹ️</span>
+                          <span><strong>滑鼠指標懸停提示：</strong>在上方剖析區塊中，您可以將滑鼠指標懸停在亮顯的字彙上，系統會顯示其在電腦科學或 LLM 架構中的語意角色。</span>
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+                )}
+
+              </main>
+
+              <footer className="border-t border-slate-200 bg-white py-6 mt-12 text-center text-xs text-slate-500 shadow-sm">
+                <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <p>© 2026 提示詞結構符號圖表. 專為高效大型語言模型調適設計.</p>
+                  <div className="flex gap-5">
+                    <span className="hover:text-slate-800 cursor-pointer">隱私宣告</span>
+                    <span>•</span>
+                    <span className="hover:text-slate-800 cursor-pointer">使用條款</span>
+                  </div>
+                </div>
+              </footer>
+
+            </div>
+          );
+        }
+
+        // 渲染 React 至 HTML 節點
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
